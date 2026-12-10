@@ -31,10 +31,13 @@ document.addEventListener(
 )
 document.addEventListener('touchmove', stop, { passive: false })
 
-// --- Quotes: a new one at most every few seconds, however fast the taps come ---
+// --- Verses: a new one only once the last has had time to be read, however fast the taps come ---
+const verseText = quoteEl.querySelector('.quote-text')
+const verseRef = quoteEl.querySelector('.quote-ref')
 let order = []
 let at = 0
 let lastQuote = -Infinity
+let readFor = 0
 function nextQuote(animate = true) {
   if (at >= order.length) {
     order = QUOTES.map((_, i) => i)
@@ -44,15 +47,18 @@ function nextQuote(animate = true) {
     }
     at = 0
   }
-  const text = QUOTES[order[at++]]
+  const { text, ref } = QUOTES[order[at++]]
   lastQuote = performance.now()
-  if (!animate || reduceMotion) {
-    quoteEl.textContent = text
-    return
+  // About a quarter second per word, between 3.5 and 8 seconds.
+  readFor = Math.min(8000, Math.max(3500, text.split(/\s+/).length * 260))
+  const show = () => {
+    verseText.textContent = text
+    verseRef.textContent = ref
   }
+  if (!animate || reduceMotion) return show()
   quoteEl.classList.add('is-swapping')
   setTimeout(() => {
-    quoteEl.textContent = text
+    show()
     quoteEl.classList.remove('is-swapping')
   }, 300)
 }
@@ -62,7 +68,7 @@ let taps = 0
 function afterTap() {
   taps++
   if (taps === 3) hint.classList.add('is-gone')
-  if (performance.now() - lastQuote > 2600) nextQuote()
+  if (performance.now() - lastQuote > readFor) nextQuote()
   // Android only; iOS Safari has no vibration API.
   navigator.vibrate?.(8)
 }

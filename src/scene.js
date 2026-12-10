@@ -31,7 +31,7 @@ import {
   ORB_VERTEX,
 } from './shaders.js'
 
-const EMOJIS = ['✨', '🌿', '💫', '🌙', '⭐', '🫧', '🩵', '🌸', '☁️', '🌈', '🍃', '💜']
+const EMOJIS = ['🕊️', '✨', '🌿', '🌸', '⭐', '🌾', '💧', '☀️', '🌈', '🤍', '🌙', '🫧']
 const BURST_POOL = 160
 const BURST_PER_TAP = 4
 const FOV = 30
@@ -181,7 +181,13 @@ export function createScene(canvas, { slot, panels, reduceMotion, lowEnd }) {
     bgUniforms.uPx.value = dpr
     moteUniforms.uSize.value = 6 * dpr
     burstUniforms.uSize.value = 40 * dpr
+    panelsDirty = true
+  }
 
+  // The slot moves when the quote card changes height (the grid row above it shrinks or
+  // grows), so the orb follows it whenever the panels are measured, not only on resize.
+  function placeOrb() {
+    const dpr = renderer.getPixelRatio()
     const s = slot.getBoundingClientRect()
     const cx = s.left + s.width / 2
     const cy = s.top + s.height / 2
@@ -191,10 +197,10 @@ export function createScene(canvas, { slot, panels, reduceMotion, lowEnd }) {
     motes.position.copy(orb.position)
     motes.scale.setScalar(orbRadius)
     bgUniforms.uOrb.value.set(cx * dpr, (H - cy) * dpr, rPx * dpr, 0)
-    panelsDirty = true
   }
 
   function measurePanels() {
+    placeOrb()
     const dpr = renderer.getPixelRatio()
     let n = 0
     for (const el of panels) {

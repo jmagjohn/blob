@@ -112,12 +112,29 @@ body {
 .quote {
   margin: 0;
   text-align: center;
-  font-size: clamp(16px, 4.2vw, 19px);
-  line-height: 1.5;
-  font-weight: 450;
-  color: #f6f7ff;
-  text-shadow: 0 1px 10px rgba(10, 8, 40, 0.55);
+  display: grid;
+  gap: 10px;
   transition: opacity 360ms ease, transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 360ms ease;
+}
+
+.quote-text {
+  margin: 0;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  font-size: clamp(17px, 4.5vw, 21px);
+  line-height: 1.45;
+  font-weight: 400;
+  color: #f6f7ff;
+  text-wrap: balance;
+  text-shadow: 0 1px 10px rgba(10, 8, 40, 0.55);
+}
+
+.quote-ref {
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  text-transform: uppercase;
+  color: rgba(205, 200, 255, 0.72);
 }
 
 .quote.is-swapping {
