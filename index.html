@@ -19,18 +19,21 @@
     <canvas id="stage" aria-hidden="true"></canvas>
 
     <main class="app" aria-labelledby="app-title">
-      <h1 id="app-title" class="pill glass">breathe</h1>
-
-      <div class="orb-slot" id="orb-slot">
-        <button class="orb-key" id="orb-key" type="button" aria-label="Squish the blob (Enter or Space)"></button>
-      </div>
-
-      <section class="bottom">
+      <!-- Pinned to the top; the verse card grows downward. -->
+      <header class="top">
+        <h1 id="app-title" class="pill glass">breathe</h1>
         <div class="card glass">
           <blockquote class="quote" id="quote" aria-live="polite">
             <p class="quote-text"></p>
             <cite class="quote-ref"></cite>
           </blockquote>
+        </div>
+      </header>
+
+      <!-- Pinned to the bottom, independent of the card: a long verse never moves the blob. -->
+      <section class="base">
+        <div class="orb-slot" id="orb-slot">
+          <button class="orb-key" id="orb-key" type="button" aria-label="Squish the blob (Enter or Space)"></button>
         </div>
         <p class="hint" id="hint">tap the blob</p>
       </section>

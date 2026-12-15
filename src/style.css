@@ -41,15 +41,28 @@ body {
   position: fixed;
   inset: 0;
   z-index: 1;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  justify-items: center;
-  align-items: center;
-  gap: 12px;
-  padding: calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 16px)
-    calc(env(safe-area-inset-bottom) + 22px) calc(env(safe-area-inset-left) + 16px);
   /* Every tap goes through to the blob, wherever it lands. */
   pointer-events: none;
+}
+
+.top,
+.base {
+  position: absolute;
+  left: calc(env(safe-area-inset-left) + 16px);
+  right: calc(env(safe-area-inset-right) + 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.top {
+  top: calc(env(safe-area-inset-top) + 18px);
+  gap: 14px;
+}
+
+.base {
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  gap: 4px;
 }
 
 /* The glass itself is drawn in WebGL behind these boxes (see shaders.js); the boxes only
@@ -72,7 +85,7 @@ body {
 
 .orb-slot {
   position: relative;
-  width: min(72vmin, 420px, 46dvh);
+  width: min(84vmin, 420px, 44dvh);
   aspect-ratio: 1;
 }
 
@@ -91,17 +104,9 @@ body {
   box-shadow: 0 0 0 3px rgba(165, 180, 252, 0.9);
 }
 
-.bottom {
-  width: 100%;
-  max-width: 34rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
 .card {
   width: 100%;
+  max-width: 34rem;
   min-height: 96px;
   border-radius: 28px;
   padding: 20px 24px;
@@ -200,6 +205,16 @@ body.no-webgl {
 
 .no-webgl.is-pressed .orb-slot::before {
   transform: scale(0.93);
+}
+
+/* Short screens (iPhone SE and smaller): a little less type so a long verse keeps clear of the blob. */
+@media (max-height: 700px) {
+  .quote-text {
+    font-size: 16px;
+  }
+  .card {
+    padding: 16px 20px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

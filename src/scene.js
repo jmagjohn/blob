@@ -32,8 +32,8 @@ import {
 } from './shaders.js'
 
 const EMOJIS = ['🕊️', '✨', '🌿', '🌸', '⭐', '🌾', '💧', '☀️', '🌈', '🤍', '🌙', '🫧']
-const BURST_POOL = 160
-const BURST_PER_TAP = 4
+const BURST_POOL = 360
+const BURST_PER_TAP = 3
 const FOV = 30
 const CAMERA_Z = 6
 
@@ -154,7 +154,14 @@ export function createScene(canvas, { slot, panels, reduceMotion, lowEnd }) {
   burstGeo.setAttribute('aStart', bStart)
   burstGeo.setAttribute('aIndex', bIndex)
   burstGeo.setAttribute('aSpin', bSpin)
-  const burstUniforms = { uTime: shared.uTime, uSize: { value: 60 }, uAtlas: { value: atlas.texture }, uCells: { value: atlas.cells } }
+  const burstUniforms = {
+    uTime: shared.uTime,
+    uSize: { value: 60 },
+    uAtlas: { value: atlas.texture },
+    uCells: { value: atlas.cells },
+    uFadeY: { value: 1e6 },
+    uFadeSpan: { value: 1 },
+  }
   const bursts = new Points(
     burstGeo,
     new ShaderMaterial({ uniforms: burstUniforms, vertexShader: BURST_VERTEX, fragmentShader: BURST_FRAGMENT, transparent: true, depthWrite: false, depthTest: false }),
@@ -191,7 +198,8 @@ export function createScene(canvas, { slot, panels, reduceMotion, lowEnd }) {
     const s = slot.getBoundingClientRect()
     const cx = s.left + s.width / 2
     const cy = s.top + s.height / 2
-    const rPx = Math.min(s.width, s.height) / 2
+    // The orb fills 80% of its slot: the rest is room for the ripples to swing out.
+    const rPx = (Math.min(s.width, s.height) / 2) * 0.8
     orbRadius = (rPx / (H / 2)) * halfH
     orb.position.set(((cx / W) * 2 - 1) * halfH * camera.aspect, -((cy / H) * 2 - 1) * halfH, 0)
     motes.position.copy(orb.position)
@@ -212,6 +220,10 @@ export function createScene(canvas, { slot, panels, reduceMotion, lowEnd }) {
       n++
     }
     bgUniforms.uPanelCount.value = n
+    // Emoji fade out over the 70px below the lowest panel (the verse card), so the text stays clear.
+    const lowest = Math.max(0, ...panels.map((el) => el.getBoundingClientRect().bottom))
+    burstUniforms.uFadeY.value = (H - lowest) * dpr
+    burstUniforms.uFadeSpan.value = 70 * dpr
     panelsDirty = false
   }
 
@@ -262,7 +274,7 @@ export function createScene(canvas, { slot, panels, reduceMotion, lowEnd }) {
       rippleCursor = (rippleCursor + 1) % MAX_RIPPLES
     }
 
-    squashVel -= 2.2 * s
+    squashVel -= 4.2 * s
     shared.uPulse.value = Math.min(1, shared.uPulse.value + 0.45 * s)
 
     if (!reduceMotion) {
@@ -272,7 +284,7 @@ export function createScene(canvas, { slot, panels, reduceMotion, lowEnd }) {
         const ang = Math.atan2(dir.y, dir.x) + (Math.random() - 0.5) * 2.4
         const sp = orbRadius * (0.7 + Math.random() * 0.7)
         bPos.setXYZ(k, point.x, point.y, point.z + 0.05)
-        bVel.setXYZ(k, Math.cos(ang) * sp, Math.sin(ang) * sp * 0.9 + orbRadius * 0.25, orbRadius * (0.2 + Math.random() * 0.4))
+        bVel.setXYZ(k, Math.cos(ang) * sp, Math.sin(ang) * sp * 0.9 + orbRadius * 0.45, orbRadius * (0.2 + Math.random() * 0.4))
         bStart.setX(k, time)
         bIndex.setX(k, Math.floor(Math.random() * EMOJIS.length))
         bSpin.setX(k, (Math.random() - 0.5) * 1.6)
@@ -304,7 +316,7 @@ export function createScene(canvas, { slot, panels, reduceMotion, lowEnd }) {
   function syncRipples() {
     let n = 0
     for (const r of ripples) {
-      if (time - r.start > 6) continue
+      if (time - r.start > 8) continue
       orbUniforms.uRippleDir.value[n].copy(r.dir)
       orbUniforms.uRippleStart.value[n] = r.start
       orbUniforms.uRippleStrength.value[n] = r.strength
@@ -343,7 +355,7 @@ export function createScene(canvas, { slot, panels, reduceMotion, lowEnd }) {
     // Squash spring: kicked by taps, settles with a little wobble.
     squashVel += (-90 * squash - 9 * squashVel) * dt
     squash += squashVel * dt
-    squash = Math.max(-0.12, Math.min(0.1, squash))
+    squash = Math.max(-0.18, Math.min(0.14, squash))
     const sx = 1 + squash * 0.6
     orb.scale.set(orbRadius * sx, orbRadius * (1 + squash), orbRadius * sx)
 

@@ -208,15 +208,17 @@ float rippleAt(vec3 n, out float hit) {
   for (int i = 0; i < MAX_RIPPLES; i++) {
     if (i >= uRippleCount) break;
     float age = uTime - uRippleStart[i];
-    if (age < 0.0 || age > 6.0) continue;
+    if (age < 0.0 || age > 8.0) continue;
     float angle = acos(clamp(dot(n, uRippleDir[i]), -1.0, 1.0));
     float front = age * 1.7;
-    float decay = exp(-age * 0.55) * uRippleStrength[i];
+    float decay = exp(-age * 0.38) * uRippleStrength[i];
     float d1 = angle - front;
-    float env1 = exp(-abs(d1) * 2.6);
+    float env1 = exp(-abs(d1) * 2.0);
     float d2 = (6.2831853 - angle) - front;
-    float env2 = exp(-abs(d2) * 2.6) * 0.7;
-    total += (env1 * sin(d1 * 5.0) + env2 * sin(d2 * 5.0)) * decay;
+    float env2 = exp(-abs(d2) * 2.0) * 0.7;
+    total += (env1 * sin(d1 * 4.0) + env2 * sin(d2 * 4.0)) * decay;
+    // The poke itself: a quick dent where the finger lands, springing back out.
+    total -= exp(-angle * angle * 14.0) * exp(-age * 5.0) * 1.7 * uRippleStrength[i];
     hit += max(0.0, env1 * decay);
   }
   return total;
@@ -224,9 +226,9 @@ float rippleAt(vec3 n, out float hit) {
 
 float displacement(vec3 n, out float hit) {
   float disp = fbm(n * 1.5 + vec3(0.0, 0.0, uTime * 0.18)) * 0.09 * uAmp;
-  disp += rippleAt(n, hit) * 0.14;
+  disp += rippleAt(n, hit) * 0.38;
   // Soft limit: however fast the taps come, the surface never tears.
-  return 0.2 * disp / (0.2 + abs(disp));
+  return 0.34 * disp / (0.34 + abs(disp));
 }
 
 void main() {
@@ -371,7 +373,7 @@ attribute float aSpin;
 varying float vAlpha;
 varying float vIndex;
 varying float vSpin;
-const float LIFE = 2.2;
+const float LIFE = 5.5;
 void main() {
   float age = uTime - aStart;
   vIndex = aIndex;
@@ -383,11 +385,12 @@ void main() {
     return;
   }
   float k = 1.0 - exp(-age * 3.2);                 // fast out, slow settle
-  vec3 p = position + aVel * k + vec3(0.0, 0.32 * age * age, 0.0);
+  // Burst out, then drift slowly upward with a gentle sway.
+  vec3 p = position + aVel * k + vec3(sin(age * 1.1 + aSpin * 7.0) * 0.06, 0.11 * age + 0.015 * age * age, 0.0);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float grow = smoothstep(0.0, 0.12, age);
-  vAlpha = grow * (1.0 - smoothstep(LIFE * 0.55, LIFE, age));
+  vAlpha = grow * (1.0 - smoothstep(LIFE * 0.6, LIFE, age));
   gl_PointSize = uSize * (0.75 + 0.35 * grow) * (4.0 / -mv.z);
 }
 `
@@ -396,6 +399,8 @@ export const BURST_FRAGMENT = /* glsl */ `
 precision highp float;
 uniform sampler2D uAtlas;
 uniform float uCells;
+uniform float uFadeY;   // drawing px from the bottom: emoji fade out before they reach the text
+uniform float uFadeSpan;
 varying float vAlpha;
 varying float vIndex;
 varying float vSpin;
@@ -409,6 +414,7 @@ void main() {
   vec2 uv = vec2((col + pc.x) / uCells, 1.0 - (row + pc.y) / uCells);
   vec4 t = texture2D(uAtlas, uv);
   if (t.a < 0.02) discard;
-  gl_FragColor = vec4(t.rgb, t.a * vAlpha);
+  float clear = 1.0 - smoothstep(uFadeY - uFadeSpan, uFadeY, gl_FragCoord.y);
+  gl_FragColor = vec4(t.rgb, t.a * vAlpha * clear);
 }
 `
